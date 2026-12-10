@@ -9,11 +9,13 @@
 //   POST /api/review/settings {sensitivity}  -> moderators set how strict the AI check is
 //   GET  /api/allowlist, POST /api/review/allowlist {add|remove}  -> "always allow" words, e.g. real names
 // Messages where someone writes about hurting themselves are delivered with `support: true` so the app can offer help.
+// /v1/* is the partner API, for companies adding SafeSend to their own apps: see server/partner.mjs and docs.html.
 //   ANTHROPIC_API_KEY=... node server/server.mjs      -> http://localhost:8787/
 // Env (or .env): PORT (8787), MODERATION_MODEL (claude-opus-5-5), MODERATION_EFFORT (low),
 //      MODERATION_FAIL ('closed' = refuse to deliver when the AI check fails, 'open' = deliver),
 //      MODERATOR_TOKEN (password for review.html; review is off without it),
-//      MODERATION_SENSITIVITY (relaxed | balanced | strict; starting value, moderators can change it).
+//      MODERATION_SENSITIVITY (relaxed | balanced | strict; starting value, moderators can change it),
+//      ADMIN_TOKEN (creates partner apps and their API keys; the partner API's admin endpoints are off without it).
 import http from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -22,34 +24,41 @@ import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import { createClaudeClassifier } from './classifier.mjs';
 import { createStore, loadStore } from './store.mjs';
-import { createLexicon, createSupportMatcher, stripAllowed, variants } from '../src/safesend.js';
+import { json, readJson, textOf } from './http-util.mjs';
+import { createPartnerApi, SENSITIVITY, REPORT_REASONS } from './partner.mjs';
+import { createLexicon, createSupportMatcher, stripAllowed, variants, detectPersonalInfo, withDoxxing } from '../src/safesend.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MAX_CHARS = 4000;
-export const REPORT_REASONS = ['hate', 'harassment', 'threat', 'sexual', 'spam', 'other'];
-// AI score at or above which a message is blocked. Word-list hits are always blocked (score 1).
-export const SENSITIVITY = { relaxed: 0.7, balanced: 0.5, strict: 0.3 };
+// SENSITIVITY: AI score at or above which a message is flagged. Word-list hits are always flagged (score 1).
+export { SENSITIVITY, REPORT_REASONS };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json' };
 
 /**
- * (text, {allow}) => { score, labels, source, support, term?, reason? }. Word list first (free, instant), Claude
- * for everything else. `allow` words (moderators' "always allow" list) are ignored by the word list only.
- * `support` is true when the sender writes about hurting themselves: deliver, and offer help.
+ * (text, {allow}) => { score, labels, source, support, personalInfo, term?, reason? }. Word list first (free,
+ * instant), Claude for everything else. `allow` words (moderators' "always allow" list) are ignored by the word
+ * list only. `support` is true when the sender writes about hurting themselves: deliver, and offer help.
+ * `personalInfo` lists shared phone numbers, emails or addresses; with a threat or harassment it adds 'doxxing'.
+ * Results are cached in memory only (by a hash of the text), never written to disk; `cached: true` marks a hit.
+ * `ai: false` skips the AI check (word list only), e.g. for live checks while typing, which would cost an AI call
+ * per pause in typing.
  */
 export function createModerator({ classify, lexicon = createLexicon(), support = createSupportMatcher(), cacheSize = 1000 } = {}) {
   const cache = new Map();
-  return async function moderate(text, { allow = [] } = {}) {
+  return async function moderate(text, { allow = [], ai = true } = {}) {
     const needsSupport = Boolean(support(variants(text)));
+    const personalInfo = detectPersonalInfo(text);
     const term = lexicon(variants(stripAllowed(text, allow)));
-    if (term) return { score: 1, labels: [lexicon.labelOf(term)], source: 'lexicon', term, support: needsSupport };
-    if (!classify) return { score: 0, labels: [], source: 'lexicon', support: needsSupport };
-    if (!cache.has(text)) {
+    if (term) return { score: 1, labels: withDoxxing([lexicon.labelOf(term)], personalInfo), source: 'lexicon', term, support: needsSupport, personalInfo };
+    if (!classify || !ai) return { score: 0, labels: [], source: 'lexicon', support: needsSupport, personalInfo };
+    const key = createHash('sha256').update(text).digest('base64');
+    const cached = cache.has(key);
+    if (!cached) {
       const r = { ...(await classify(text)), source: 'model' };
       if (cache.size >= cacheSize) cache.delete(cache.keys().next().value);
-      cache.set(text, r);
+      cache.set(key, r);
     }
-    const r = cache.get(text);
-    return { ...r, support: needsSupport || r.labels.includes('crisis') };
+    const r = cache.get(key);
+    return { ...r, labels: withDoxxing(r.labels, personalInfo), support: needsSupport || r.labels.includes('crisis'), personalInfo, ...(cached ? { cached } : {}) };
   };
 }
 
@@ -68,6 +77,8 @@ export function createServer({
   onBlocked = (v) => console.log(`blocked message: ${v.labels.join(', ') || 'unknown'} (${v.source})`),
   store = createStore(),
   moderatorToken = process.env.MODERATOR_TOKEN || '',
+  adminToken = process.env.ADMIN_TOKEN || '',
+  partner = createPartnerApi({ store, moderate, aiConfigured, adminToken }),
 }) {
   const { data } = store;
   data.settings ??= {};
@@ -75,24 +86,10 @@ export function createServer({
   const threshold = () => SENSITIVITY[data.settings.sensitivity];
   data.settings.allowlist ??= [];
   const check = (text) => moderate(text, { allow: data.settings.allowlist });
-  const json = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
-
-  // Returns the parsed JSON object, or undefined after sending an error response.
-  async function readJson(req, res) {
-    let body = '';
-    for await (const chunk of req) { body += chunk; if (body.length > MAX_CHARS * 4 + 100) return json(res, 413, { error: 'too large' }); }
-    try {
-      const parsed = JSON.parse(body);
-      if (parsed && typeof parsed === 'object') return parsed;
-    } catch { /* fall through */ }
-    return json(res, 400, { error: 'expected JSON {"text": "..."}' });
-  }
   async function readText(req, res) {
     const body = await readJson(req, res);
     if (!body) return;
-    const text = String(body.text ?? '');
-    if (text.length > MAX_CHARS) return json(res, 413, { error: `message longer than ${MAX_CHARS} characters` });
-    return text;
+    return textOf(body, res);
   }
   const digest = (s) => createHash('sha256').update(s).digest();
   const isModerator = (req) => Boolean(moderatorToken) &&
@@ -100,6 +97,13 @@ export function createServer({
 
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname.startsWith('/v1/')) {
+      try { return await partner.handle(req, res, url); } catch (e) {
+        console.error('partner API error:', e.message);
+        if (!res.headersSent) return json(res, 500, { error: 'internal error' });
+        return;
+      }
+    }
     if (url.pathname === '/api/health') return json(res, 200, { ok: true, ai: aiConfigured, sensitivity: data.settings.sensitivity, threshold: threshold() });
 
     if (url.pathname === '/api/moderate' && req.method === 'POST') {
@@ -231,6 +235,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const port = Number(process.env.PORT) || 8787;
   const store = await loadStore(path.join(ROOT, 'data', 'safesend.json'));
   createServer({ moderate: createModerator({ classify }), aiConfigured, store }).listen(port, () => {
+    if (process.env.ADMIN_TOKEN) console.log('Partner API on: create an app with `npm run apps -- create "App name"`');
     console.log(`SafeSend server: http://localhost:${port}/  (AI check ${aiConfigured ? 'on' : 'off: set ANTHROPIC_API_KEY'})`);
     console.log(process.env.MODERATOR_TOKEN ? `Moderator review: http://localhost:${port}/review.html` : 'Moderator review off: set MODERATOR_TOKEN in .env');
   });

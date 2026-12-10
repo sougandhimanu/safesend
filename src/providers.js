@@ -9,7 +9,7 @@ export const functionProvider = (fn) => fn;
  * POST { text } to your own moderation endpoint (recommended: keeps API keys off the device).
  * Your endpoint should return JSON; `map` converts it to { score, labels, explanation }.
  */
-export function httpProvider(url, { headers = {}, map = (j) => ({ score: j.score ?? 0, labels: j.labels ?? [], explanation: j.reason ?? '' }) } = {}) {
+export function httpProvider(url, { headers = {}, map = (j) => ({ score: j.score ?? 0, labels: j.labels ?? [], explanation: j.reason ?? '', action: j.action, personalInfo: j.personalInfo }) } = {}) {
   return async (text, { signal } = {}) => {
     const res = await fetch(url, {
       method: 'POST',

@@ -91,6 +91,20 @@
   .text { font-size: 16px; padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; white-space: pre-wrap; }
   .help { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .tile { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); }
+  .tile b { display: block; font-size: 22px; letter-spacing: -.02em; }
+  .tile span { font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 640px) { .tiles { grid-template-columns: 1fr 1fr; } }
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .form-grid { display: grid; gap: 12px; }
+  .form-grid label { display: grid; gap: 4px; font-size: 13.5px; font-weight: 600; }
+  .form-grid label small { font-weight: 400; color: var(--muted); }
+  .form-grid input[type=text], .form-grid input[type=number], .form-grid textarea { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 14px Inter, sans-serif; outline: none; }
+  .form-grid textarea { height: 64px; padding: 8px 12px; resize: vertical; }
+  .form-grid .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+  .form-grid .check input { margin-top: 4px; }
+  .secret { font-family: ui-monospace, monospace; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); overflow-wrap: anywhere; }
   .empty { text-align: center; padding: 48px 20px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 16px; }
   @media (max-width: 640px) { .wrap { padding: 0 16px; } h1 { font-size: 24px; } .logo small { display: none; } }
 </style>
@@ -112,15 +126,21 @@
 <main class="wrap">
   <form class="login" id="login">
     <h1>Moderator sign in</h1>
-    <p class="sub" style="margin:0">Enter the moderator password (<code>MODERATOR_TOKEN</code> in the server's <code>.env</code>).</p>
-    <input id="password" type="password" autocomplete="current-password" placeholder="Moderator password" required>
+    <p class="sub" style="margin:0">Companies: sign in with your secret API key (<code>sk_live_…</code>). Demo moderators: use <code>MODERATOR_TOKEN</code> from the server's <code>.env</code>.</p>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Secret key or moderator password" required>
     <button class="btn primary" type="submit">Sign in</button>
     <div class="error" id="loginError" role="alert"></div>
   </form>
 
   <div id="panel" hidden>
-    <h1>Review queue</h1>
+    <h1 id="title">Review queue</h1>
     <p class="sub">Appeals are messages the filter blocked that the sender thinks are fine. Reports are delivered messages that someone flagged.</p>
+    <div class="settings v1" id="statsBox" hidden>
+      <h2>Last 30 days</h2>
+      <p>Counted when your server makes its final check before delivering a message.</p>
+      <div class="tiles" id="tiles"></div>
+      <div class="cats" id="topLabels"></div>
+    </div>
     <div class="settings">
       <h2>AI check sensitivity</h2>
       <p>How sure the AI must be before it blocks a message. Only moderators can change this; users can't send blocked messages. Word-list matches are always blocked.</p>
@@ -139,6 +159,19 @@
       </form>
       <div class="words" id="words"></div>
     </div>
+    <div class="settings v1" hidden>
+      <h2>Privacy and connections</h2>
+      <p>SafeSend never saves the messages it checks. It only keeps appeals and reports so a person can review them, and deletes reviewed ones after the retention period.</p>
+      <form class="form-grid" id="privacyForm">
+        <label class="check"><input type="checkbox" id="liveAI"> <span>Also use the AI check while people type<br><small>The word list always checks while people type, and the AI checks each message once when it's sent. With this on, people see the AI's reason before they press Send, but each message uses several AI checks instead of one.</small></span></label>
+        <label class="check"><input type="checkbox" id="storeText"> <span>Keep appeals and reports here for review<br><small>Turn off to keep no message text at all. They're then sent only to your webhook, for your own moderation tools.</small></span></label>
+        <label>Delete reviewed items after (days)<input type="number" id="retentionDays" min="1" max="365"></label>
+        <label>Webhook URL <small>Your server gets signed events: message.blocked, appeal.created, appeal.approved, report.created, user.repeated_abuse and more.</small><input type="text" id="webhookUrl" placeholder="https://your-server.example/safesend"></label>
+        <label>Web pages allowed to use your publishable key <small>One per line, e.g. https://chat.example.com</small><textarea id="allowedOrigins"></textarea></label>
+        <div class="actions" style="margin:0"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="rotateWebhook">New webhook secret</button></div>
+        <div id="newSecret"></div>
+      </form>
+    </div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-appeals" aria-selected="true" type="button">Appeals<span class="count" id="count-appeals"></span></button>
       <button class="tab" role="tab" id="tab-reports" aria-selected="false" type="button">Reports<span class="count" id="count-reports"></span></button>
@@ -150,6 +183,7 @@
 
 <script type="module">
   const LABELS = { abuse: 'Abuse', racism: 'Racism', colorism: 'Colorism', fascism: 'Extremism', sexism: 'Sexism', ableism: 'Ableism', homophobia: 'Homophobia', casteism: 'Caste abuse', religious_hate: 'Religious hate', regionalism: 'Regional or tribal insult', appearance: 'Body shaming', ageism: 'Ageism', classism: 'Classism', crisis: 'May need support', other_hate: 'Hate', insult: 'Insult', profanity: 'Profanity', harassment: 'Harassment', threat: 'Threat', self_harm: 'Self-harm', sexual: 'Sexual', spam: 'Spam', hate: 'Hate speech', other: 'Other' };
+  LABELS.doxxing = 'Doxxing';
   const ACTIONS = {
     appeals: [['approve', 'Approve and deliver', 'good'], ['reject', 'Keep blocked', 'bad']],
     reports: [['remove', 'Remove message', 'bad'], ['dismiss', 'Dismiss report', 'good']],
@@ -157,6 +191,14 @@
   const HELP = {
     appeals: 'Approving sends the message to the chat. Keeping it blocked leaves it undelivered.',
     reports: 'Removing deletes the message from the chat for everyone.',
+  };
+  // A secret API key (sk_…) signs in to the partner API; anything else is the demo's moderator password.
+  const isApp = () => token.startsWith('sk_');
+  const P = {
+    review: () => (isApp() ? 'v1/review' : 'api/review'),
+    settings: () => (isApp() ? 'v1/settings' : 'api/review/settings'),
+    allowlist: () => (isApp() ? 'v1/allowlist' : 'api/review/allowlist'),
+    decide: (kind, id) => (isApp() ? `v1/review/${kind}/${id}` : `api/review/${kind}/${id}`),
   };
 
   let token = '';
@@ -171,24 +213,82 @@
     } catch { throw new Error("Can't reach the SafeSend server."); }
     if (!(r.headers.get('content-type') ?? '').includes('application/json')) throw new Error('Moderator review needs the SafeSend server (npm start). It does not work on GitHub Pages.');
     const data = await r.json();
-    if (r.status === 401) { signOut(); throw new Error('Wrong moderator password.'); }
+    if (r.status === 401) { signOut(); throw new Error(isApp() ? 'Unknown secret key.' : 'Wrong moderator password.'); }
     if (!r.ok) throw new Error(r.status === 503 ? 'Review is off. Add MODERATOR_TOKEN to .env and restart the server.' : data.error);
     return data;
   }
 
   async function load() {
-    queue = await call('api/review');
+    queue = await call(P.review());
+    for (const el of document.querySelectorAll('.v1')) el.hidden = !isApp();
+    document.getElementById('title').textContent = queue.app ? `${queue.app}: review` : 'Review queue';
     login.hidden = true; panel.hidden = false; logout.hidden = false; refreshBtn.hidden = false;
+    if (isApp()) { fillPrivacy(); loadStats().catch(() => {}); }
     render();
   }
 
+  async function loadStats() {
+    const s = await call('v1/stats?days=30');
+    const t = s.totals;
+    const pct = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : '–');
+    const tiles = [
+      [t.sends.toLocaleString(), 'messages checked before sending'],
+      [pct(t.blocked, t.sends), `blocked (${t.blocked.toLocaleString()})`],
+      [s.wrongBlockRate == null ? '–' : `${Math.round(100 * s.wrongBlockRate)}%`, 'of reviewed appeals were wrong blocks'],
+      [t.personalInfo.toLocaleString(), 'messages sharing a phone, email or address'],
+      [s.latencyMs.p50 == null ? '–' : `${s.latencyMs.p50} / ${s.latencyMs.p95} ms`, 'typical / slow check time'],
+      [t.aiChecks.toLocaleString(), 'AI checks (cached repeats not counted)'],
+      [t.requests.toLocaleString(), 'API calls, including word-list checks while typing'],
+    ];
+    document.getElementById('tiles').replaceChildren(...tiles.map(([b, span]) => {
+      const d = document.createElement('div'); d.className = 'tile';
+      const bb = document.createElement('b'); bb.textContent = b;
+      const sp = document.createElement('span'); sp.textContent = span;
+      d.append(bb, sp); return d;
+    }));
+    const top = Object.entries(t.labels).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const box = document.getElementById('topLabels');
+    box.replaceChildren(...top.map(([l, n]) => { const s = document.createElement('span'); s.className = 'label'; s.textContent = `${LABELS[l] ?? l}: ${n}`; return s; }));
+    if (!top.length) box.innerHTML = '<span class="none">No flagged messages yet.</span>';
+  }
+
+  function fillPrivacy() {
+    const s = queue.settings;
+    storeText.checked = s.storeText; retentionDays.value = s.retentionDays;
+    webhookUrl.value = s.webhookUrl ?? ''; allowedOrigins.value = (s.allowedOrigins ?? []).join('\n');
+    liveAI.checked = Boolean(s.liveAI);
+  }
+  liveAI.addEventListener('change', async () => {
+    try { await saveSettings({ liveAI: liveAI.checked }); } catch (err) { alert(err.message); liveAI.checked = !liveAI.checked; }
+  });
+  async function saveSettings(body) {
+    const r = await call(P.settings(), body);
+    queue.settings = r.settings;
+    renderSettings();
+    return r;
+  }
+  privacyForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await saveSettings({ storeText: storeText.checked, retentionDays: Number(retentionDays.value), webhookUrl: webhookUrl.value.trim(), allowedOrigins: allowedOrigins.value.split(/\s+/).filter(Boolean) });
+      newSecret.textContent = 'Saved.';
+    } catch (err) { alert(err.message); }
+  });
+  rotateWebhook.addEventListener('click', async () => {
+    if (!confirm('Make a new webhook signing secret? Your server must switch to it, or it will reject SafeSend events.')) return;
+    try {
+      const r = await saveSettings({ rotateWebhookSecret: true });
+      newSecret.innerHTML = '<p style="margin:0 0 6px">New webhook secret (shown once):</p>';
+      const code = document.createElement('div'); code.className = 'secret'; code.textContent = r.webhookSecret; newSecret.append(code);
+    } catch (err) { alert(err.message); }
+  });
   function renderSettings() {
     for (const b of levels.querySelectorAll('.level')) b.setAttribute('aria-pressed', String(b.dataset.level === queue.settings?.sensitivity));
   }
   levels.addEventListener('click', async (e) => {
     const b = e.target.closest('.level');
     if (!b || b.getAttribute('aria-pressed') === 'true') return;
-    try { queue.settings = (await call('api/review/settings', { sensitivity: b.dataset.level })).settings; renderSettings(); }
+    try { queue.settings = (await call(P.settings(), { sensitivity: b.dataset.level })).settings; renderSettings(); }
     catch (err) { alert(err.message); }
   });
 
@@ -208,7 +308,7 @@
     }
   }
   async function changeWords(body) {
-    try { queue.settings.allowlist = (await call('api/review/allowlist', body)).words; renderWords(); }
+    try { queue.settings.allowlist = (await call(P.allowlist(), body)).words; renderWords(); }
     catch (err) { alert(err.message); }
   }
   allowForm.addEventListener('submit', async (e) => {
@@ -222,9 +322,10 @@
     renderSettings();
     renderWords();
     const pending = { appeals: queue.appeals.filter((a) => a.status === 'pending').length, reports: queue.reports.filter((r) => r.status === 'open').length };
-    document.getElementById('count-appeals').textContent = pending.appeals || '';
-    document.getElementById('count-reports').textContent = pending.reports || '';
-    for (const t of ['appeals', 'reports']) document.getElementById(`tab-${t}`).setAttribute('aria-selected', String(t === tab));
+    for (const t of ['appeals', 'reports']) {
+      document.getElementById(`count-${t}`).textContent = pending[t] || '';
+      document.getElementById(`tab-${t}`).setAttribute('aria-selected', String(t === tab));
+    }
 
     const items = queue[tab].filter((x) => showAll.checked || x.status === 'pending' || x.status === 'open');
     list.replaceChildren();
@@ -238,13 +339,14 @@
       const top = document.createElement('div');
       top.className = 'top';
       top.innerHTML = `<span class="badge ${x.status}">${x.status[0].toUpperCase() + x.status.slice(1)}</span>`;
-      const tags = tab === 'appeals' ? (x.labels.length ? x.labels : ['unknown']) : [x.reason];
-      for (const l of tags) { const s = document.createElement('span'); s.className = 'label'; s.textContent = (tab === 'appeals' ? 'Blocked as: ' : 'Reported for: ') + (LABELS[l] ?? l); top.append(s); }
+      const tags = tab === 'reports' ? [x.reason] : (x.labels?.length ? x.labels : ['unknown']);
+      const prefix = { appeals: 'Blocked as: ', reports: 'Reported for: ' }[tab];
+      for (const l of tags) { const s = document.createElement('span'); s.className = 'label'; s.textContent = prefix + (LABELS[l] ?? l); top.append(s); }
       const when = document.createElement('span');
       when.textContent = new Date(x.at).toLocaleString();
       top.append(when);
       const text = document.createElement('div');
-      text.className = 'text'; text.textContent = x.text;
+      text.className = 'text'; text.textContent = x.text; text.dir = 'auto';
       el.append(top, text);
       if (x.status === 'pending' || x.status === 'open') {
         const help = document.createElement('p'); help.className = 'help'; help.textContent = HELP[tab];
@@ -254,7 +356,7 @@
           b.type = 'button'; b.className = `btn ${kind}`; b.textContent = label;
           b.addEventListener('click', async () => {
             b.disabled = true;
-            try { await call(`api/review/${tab}/${x.id}`, { decision }); await load(); } catch (e) { alert(e.message); b.disabled = false; }
+            try { await call(P.decide(tab, x.id), { decision }); await load(); } catch (e) { alert(e.message); b.disabled = false; }
           });
           actions.append(b);
         }
@@ -268,6 +370,7 @@
     token = '';
     try { sessionStorage.removeItem('safesend-mod'); } catch {}
     login.hidden = false; panel.hidden = true; logout.hidden = true; refreshBtn.hidden = true;
+    tab = 'appeals';
   }
 
   login.addEventListener('submit', async (e) => {

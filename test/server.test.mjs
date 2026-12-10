@@ -30,7 +30,7 @@ await assert.rejects(refusing('x'), /declined/);
 // Moderator: word list short-circuits (no API call), then caches model results.
 const before = calls.length;
 const moderate = createModerator({ classify });
-assert.deepEqual(await moderate('heil hitler'), { score: 1, labels: ['fascism'], source: 'lexicon', term: 'heil hitler', support: false });
+assert.deepEqual(await moderate('heil hitler'), { score: 1, labels: ['fascism'], source: 'lexicon', term: 'heil hitler', support: false, personalInfo: [] });
 assert.equal(calls.length, before);
 await moderate('something subtle');
 await moderate('something subtle');
@@ -40,7 +40,7 @@ assert.equal(calls.length, before + 1);
 const server = createServer({ moderate }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 const post = (body) => fetch(`${base}/api/moderate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
-assert.deepEqual(await (await post(JSON.stringify({ text: 'go back to your country' }))).json(), { score: 1, labels: ['racism'], source: 'lexicon', term: 'go back to your country', support: false });
+assert.deepEqual(await (await post(JSON.stringify({ text: 'go back to your country' }))).json(), { score: 1, labels: ['racism'], source: 'lexicon', term: 'go back to your country', support: false, personalInfo: [] });
 assert.equal((await post('not json')).status, 400);
 assert.equal((await post(JSON.stringify({ text: 'a'.repeat(5000) }))).status, 413);
 assert.equal((await fetch(`${base}/api/health`)).status, 200);

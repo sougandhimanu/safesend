@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeSend · How we handle data</title>
+<meta name="description" content="What SafeSend stores, what it sends to the AI check, and how long it keeps it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%234f46e5'/%3E%3Cpath d='m10.5 16 4 4 7-8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --bg-soft: #f6f7fb; --surface: #ffffff; --border: #e5e7ef; --text: #0f1222; --muted: #5b6075;
+    --brand: #4f46e5; --brand-2: #7c3aed; --brand-soft: #eef0ff; --ok: #059669; --ok-soft: #e7f8f1; --bad: #dc2626; --bad-soft: #fdecec;
+    --code-bg: #0f1222; --code-text: #e6e8f2; --inline: #eef0ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0d17; --bg-soft: #11142a; --surface: #141729; --border: #262a42; --text: #eef0fa; --muted: #9aa0b8;
+      --brand: #818cf8; --brand-2: #a78bfa; --brand-soft: #1e2142; --ok: #34d399; --ok-soft: #0f2a22; --bad: #f87171; --bad-soft: #2d1416;
+      --code-bg: #0a0c15; --inline: #1e2142;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0d17; --bg-soft: #11142a; --surface: #141729; --border: #262a42; --text: #eef0fa; --muted: #9aa0b8;
+    --brand: #818cf8; --brand-2: #a78bfa; --brand-soft: #1e2142; --ok: #34d399; --ok-soft: #0f2a22; --bad: #f87171; --bad-soft: #2d1416;
+    --code-bg: #0a0c15; --inline: #1e2142;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  nav { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  nav .in { max-width: 1120px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; color: var(--text); }
+  .logo svg { width: 26px; height: 26px; }
+  .logo small { font-weight: 500; color: var(--muted); font-size: 14px; }
+  nav .right { margin-left: auto; display: flex; gap: 16px; font-size: 14px; font-weight: 500; }
+  nav .right a { color: var(--muted); }
+  .layout { max-width: 1120px; margin: 0 auto; padding: 32px 20px 80px; display: grid; grid-template-columns: 220px 1fr; gap: 48px; }
+  aside { position: sticky; top: 92px; align-self: start; font-size: 14px; }
+  aside a { display: block; padding: 5px 10px; border-radius: 8px; color: var(--muted); }
+  aside a:hover { background: var(--bg-soft); color: var(--text); text-decoration: none; }
+  main { min-width: 0; max-width: 780px; }
+  h1 { font-size: 38px; letter-spacing: -.03em; line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 26px; letter-spacing: -.02em; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  p, li { color: color-mix(in srgb, var(--text) 85%, var(--muted)); }
+  .lead { font-size: 18px; color: var(--muted); margin: 0 0 24px; }
+  code { font: 13.5px "JetBrains Mono", ui-monospace, monospace; background: var(--inline); padding: 2px 6px; border-radius: 6px; }
+  pre { margin: 14px 0 20px; padding: 16px 18px; border-radius: 12px; background: var(--code-bg); color: var(--code-text); font: 13px/1.65 "JetBrains Mono", ui-monospace, monospace; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .c { color: #8b93b8; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: 14.5px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td code { white-space: nowrap; }
+  .note { padding: 14px 16px; border-radius: 12px; background: var(--brand-soft); margin: 16px 0; font-size: 15px; }
+  .note.warn { background: var(--bad-soft); }
+  .endpoint { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 28px 0 6px; font: 600 15px "JetBrains Mono", ui-monospace, monospace; }
+  .m { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--ok-soft); color: var(--ok); }
+  .m.post { background: var(--brand-soft); color: var(--brand); }
+  .k { font: 600 11.5px Inter, sans-serif; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+  .tile { padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+  .tile b { display: block; font-size: 24px; letter-spacing: -.02em; }
+  .tile span { font-size: 13px; color: var(--muted); }
+  .single { max-width: 780px; margin: 0 auto; padding: 40px 20px 80px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } aside { display: none; } .tiles { grid-template-columns: 1fr 1fr; } h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="in">
+    <a class="logo" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="url(#lg)"/><path d="m10.5 16 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      SafeSend <small>Privacy</small>
+    </a>
+    <div class="right"><a href="./#demo">Live demo</a></div>
+  </div>
+</nav>
+<main class="single">
+  <h1>How SafeSend handles data</h1>
+  <p class="lead">SafeSend reads messages so it can stop hurtful ones. It keeps as little as it can, for as short a time as it can.</p>
+  <div class="note">This page explains how the software works. It isn't a legal privacy policy. The company running the chat app decides why messages are checked and is responsible to its users; whoever runs the SafeSend server handles the data on that company's behalf. Each company should agree this in writing before using SafeSend.</div>
+
+  <h2>What happens to a message</h2>
+  <ol>
+    <li><b>On the sender's device</b>, the word list checks the text as they type. Nothing leaves the device for this step.</li>
+    <li><b>On the SafeSend server</b>, when the app's server checks a message before delivering it, the word list runs again, and messages it doesn't catch go to the AI check, once. (Apps can also turn on the AI check while people type.)</li>
+    <li><b>The AI check</b> sends the message text, and nothing else (no names, user IDs or contact details), to Anthropic's Claude API, which returns categories, a score and a one-line reason. Anthropic's commercial terms and privacy policy apply to that request.</li>
+    <li><b>The result</b> goes back to the app. The text of checked messages is <b>not saved</b>. A short-lived in-memory cache, keyed by a hash of the text, avoids checking the same message twice, and it is cleared when the server restarts.</li>
+  </ol>
+
+  <h2>What is stored</h2>
+  <table>
+    <tr><th>What</th><th>Why</th><th>How long</th></tr>
+    <tr><td>Counts per day: messages checked, blocked, by category</td><td>Your usage stats</td><td>90 days</td></tr>
+    <tr><td>Appeals and reports, with their text and your user IDs</td><td>So a person can review them</td><td>Deleted after the app's retention period once reviewed (default 30 days), and after 90 days at most. Not stored at all if the app turns off <code>storeText</code>.</td></tr>
+    <tr><td>Repeat-abuse counters, keyed by a hash of your user IDs</td><td>Alerts when someone keeps sending hurtful messages</td><td>In memory only, 24 hours</td></tr>
+    <tr><td>App settings and keys (secret keys stored only as hashes)</td><td>Running your app</td><td>Until the app is deleted</td></tr>
+  </table>
+  <p>Server logs record only the category of a blocked message, never its text.</p>
+
+  <h2>Your controls</h2>
+  <ul>
+    <li><b>Keep no message text</b>: turn off "Keep appeals and reports" in the dashboard. They then go only to your own webhook.</li>
+    <li><b>Shorter retention</b>: set how many days reviewed items are kept (1 to 365).</li>
+    <li><b>Delete a user's data</b>: <code>POST /v1/data/delete {"userId": "…"}</code> removes everything stored by or about them. <code>{"all": true}</code> removes all stored message text.</li>
+    <li><b>Run it yourself</b>: SafeSend is open source and can run on your own servers, so messages never leave your infrastructure except for the AI check.</li>
+  </ul>
+
+  <h2>Security</h2>
+  <ul>
+    <li>Secret keys are shown once and stored only as SHA-256 hashes. Keys can be rotated at any time.</li>
+    <li>Publishable keys can only check messages, and only from web addresses the app allows. They are rate limited.</li>
+    <li>Webhooks are signed (HMAC-SHA256) so your server can tell they're genuine.</li>
+    <li>Use HTTPS in front of the SafeSend server in production.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>SafeSend can make chats safer for young people, but it is not a complete child-safety system: it doesn't detect grooming or check images. Apps used by children must follow children's privacy laws such as COPPA in the US, the UK Age Appropriate Design Code and India's DPDP Act, and need specialist safety tools alongside SafeSend.</p>
+
+  <h2>Questions</h2>
+  <p>Open an issue on <a href="https://github.com/sougandhimanu/safesend/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+</main>
+<script>try { const t = localStorage.getItem('safesend-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+</body>
+</html>

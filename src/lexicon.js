@@ -192,6 +192,12 @@ export const HATE_TERMS = {
     bn: ['chotolok', 'bostir lok', 'ছোটলোক', 'বস্তির লোক'],
     mr: ['zopadpatti wale', 'zopadpattiwale', 'झोपडपट्टीवाले'],
   },
+  // Threats that say "I know where to find you". With a phone number or address in the same message, they
+  // count as doxxing.
+  threat: {
+    en: ['i know where you live', 'i know where you work', 'i know where your kids go to school', 'watch your back', 'i will hurt you'],
+    hi: ['tera ghar pata hai', 'tere ghar aa ke maarunga', 'ghar aake maarunga', 'tujhe dekh lunga', 'तेरा घर पता है'],
+  },
 };
 
 // Someone writing about hurting THEMSELVES. These are never blocked (they may be reaching out to a friend);
@@ -248,13 +254,16 @@ function wordRegex(words) {
   return new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])(?:${sorted.map((w) => escapeRe(w).replace(/\s+/g, '\\s+')).join('|')})(?![\\p{L}\\p{N}\\p{M}])`, 'u');
 }
 
+// Everyday words that collapse into a slur when doubled letters are removed ("pakki" -> "paki"). Always allowed.
+export const EVERYDAY_WORDS = ['pakki', 'pakkis', 'pakke', 'pakka'];
+
 /**
  * Blank out words moderators have marked "always allow" (e.g. a real name that looks like a bad word),
  * so the word list doesn't flag them. Whole words only, any letter case.
  */
 let allowKey = null, allowRe = null;
 export function stripAllowed(text, words = []) {
-  if (!words.length) return text;
+  words = words.length ? [...EVERYDAY_WORDS, ...words] : EVERYDAY_WORDS;
   const key = words.join('\u0000');
   if (key !== allowKey) {
     allowKey = key;
@@ -309,10 +318,11 @@ export function createLexicon(terms = SEED_TERMS, { merge = false, hate = HATE_T
   function matchDisguises(variantTexts) {
     const raw = variantTexts[0];
     // Doubled letters, word by word: "ccaazzoo" matches "cazzo", but a plain "cazo" (Spanish: ladle) does not.
+    // At least two extra letters: one doubled letter is often just spelling ("pakki", Hinglish for "sure").
     for (const text of variantTexts) {
       for (const tok of text.split(/[^\p{L}]+/u)) {
         const d = dedupe(tok);
-        if (d !== tok && singles.has(d) && allowed(singles.get(d), raw)) return singles.get(d);
+        if (tok.length - d.length >= 2 && singles.has(d) && allowed(singles.get(d), raw)) return singles.get(d);
       }
     }
     // Spaced-out runs are disguises in themselves, so search inside them: "afuck" (from "a f u c k") contains "fuck".

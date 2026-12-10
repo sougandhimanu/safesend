@@ -1,6 +1,7 @@
-// Messages, appeals and reports. Kept in memory, and saved to a JSON file when one is given
-// (data/safesend.json from server.mjs, git-ignored) so reviews survive a restart.
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+// Messages, appeals, reports and partner apps. Kept in memory, and saved to a JSON file when one is given
+// (data/safesend.json from server.mjs, git-ignored) so reviews survive a restart. Fine for a pilot with a few
+// apps; move to a database (Postgres, SQLite) before running many apps or more than one server.
+import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import path from 'node:path';
 
 const LIMIT = 1000;
@@ -22,7 +23,9 @@ export function createStore({ file = null, saved = {} } = {}) {
     const snapshot = JSON.stringify(data, null, 2);
     writing = writing.then(async () => {
       await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(file, snapshot);
+      // Write a temporary file and swap it in, so a crash mid-write never leaves a half-written file.
+      await writeFile(`${file}.tmp`, snapshot);
+      await rename(`${file}.tmp`, file);
     }).catch((e) => console.error('could not save moderation data:', e.message));
     return writing;
   };

@@ -198,13 +198,30 @@
   .banner h2 { color: #fff; margin: 0 0 10px; }
   .banner p { margin: 0 auto 24px; max-width: 520px; opacity: .9; }
   .banner .btn { background: #fff; color: #312e81; }
+  .tagline { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; text-align: right; }
+  .bubble.me .tagline { color: rgba(255,255,255,.8); }
+  .int { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 48px; }
+  .int .card { display: flex; flex-direction: column; min-width: 0; }
+  .int .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  .modes3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+  .modes3 .card h3 { display: flex; align-items: center; gap: 8px; }
+  .modes3 .dotc { width: 10px; height: 10px; border-radius: 50%; }
+  .subhead { margin: 64px auto 0; text-align: center; }
+  .subhead h3 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 6px; }
+  .subhead p { margin: 0 auto; color: var(--muted); max-width: 620px; }
+  .get { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 28px; }
+  .get .card h3 { font-size: 16px; }
+  .get .card p { font-size: 14px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 40px; }
+  .done li::before { content: "✓"; border: 0; width: auto; height: auto; top: 0; left: 0; color: var(--ok); font-weight: 700; font-size: 12px; }
   footer { border-top: 1px solid var(--border); padding: 32px 0; color: var(--muted); font-size: 14px; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
   .theme { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 10px; height: 36px; padding: 0 12px; cursor: pointer; font: 500 13px Inter, sans-serif; }
 
   @media (max-width: 960px) {
     .example .wrap.split2 { grid-template-columns: 1fr; }
-    .grid, .limits, .todo { grid-template-columns: 1fr 1fr; }
+    .grid, .limits, .todo, .get { grid-template-columns: 1fr 1fr; }
+    .int, .modes3 { grid-template-columns: 1fr; }
     .steps { grid-template-columns: 1fr 1fr; }
     .road { grid-template-columns: 1fr 1fr; row-gap: 36px; }
     .road::before { display: none; }
@@ -215,7 +232,7 @@
     nav .btn { margin-left: auto; }
     section { padding: 64px 0; }
     .hero { padding: 48px 0 64px; }
-    .grid, .limits, .steps, .road, .todo { grid-template-columns: 1fr; }
+    .grid, .limits, .steps, .road, .todo, .get { grid-template-columns: 1fr; }
     .banner { padding: 36px 20px; }
     .thread { height: 240px; }
   }
@@ -233,7 +250,7 @@
     <div class="links">
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
-      <a href="#vision">Vision</a>
+      <a href="#companies">For companies</a>
       <a href="#limits">Limits</a>
     </div>
     <a class="btn btn-primary" href="#demo">Try it live</a>
@@ -248,11 +265,11 @@
       <p class="lead">SafeSend checks chat messages as people type. Abusive or hateful messages can't be sent, in over 40 languages, even when the words are disguised.</p>
       <div class="cta">
         <a class="btn btn-primary" href="#example">See it in action</a>
-        <a class="btn btn-ghost" href="#demo">Try it yourself</a>
+        <a class="btn btn-ghost" href="#companies">Add it to your app</a>
       </div>
       <div class="stats">
         <div><b>40+</b>languages</div>
-        <div><b>8</b>categories</div>
+        <div><b>20</b>harm categories</div>
         <div><b>&lt;1&nbsp;ms</b>word-list check</div>
       </div>
     </div>
@@ -263,7 +280,8 @@
   <div class="wrap">
     <span class="label">Blocks</span>
     <span class="tag">Racism</span><span class="tag">Colorism</span><span class="tag">Sexism</span><span class="tag">Homophobia</span>
-    <span class="tag">Ableism</span><span class="tag">Extremism</span><span class="tag">Threats</span><span class="tag">Profanity</span>
+    <span class="tag">Ableism</span><span class="tag">Caste abuse</span><span class="tag">Religious hate</span><span class="tag">Extremism</span>
+    <span class="tag">Threats</span><span class="tag">Doxxing</span><span class="tag">Profanity</span>
   </div>
 </div>
 
@@ -306,7 +324,7 @@
     <div>
       <span class="eyebrow">Try it yourself</span>
       <h2>Now type your own message</h2>
-      <p class="lead">Write anything, in any language. Try something rude, then something kind, and watch Send turn off and back on.</p>
+      <p class="lead">Write anything, in any language. Try something rude, then something kind.</p>
       <ul class="try-list">
         <li>Blocked messages show what was caught and why</li>
         <li>Disguises like spaced-out or doubled letters are caught too</li>
@@ -327,7 +345,7 @@
         <div class="composer">
           <form id="chat">
             <label for="msg" class="sr-only" style="position:absolute;left:-9999px">Message</label>
-            <textarea id="msg" rows="1" placeholder="Type a message…"></textarea>
+            <textarea id="msg" rows="1" dir="auto" placeholder="Type a message…"></textarea>
             <button id="send" class="send" type="submit" aria-label="Send">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
             </button>
@@ -355,8 +373,8 @@
   <div class="wrap grid">
     <div class="card">
       <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div>
-      <h3>Blocks as you type</h3>
-      <p>The Send button turns off the moment a message crosses the line, and a clear hint says why. Enter and form submits are blocked too.</p>
+      <h3>Works as you type</h3>
+      <p>The moment a message crosses the line, a clear hint says why. Send turns off until the message is changed.</p>
     </div>
     <div class="card">
       <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
@@ -399,24 +417,75 @@
   </div>
 </section>
 
+<section id="companies">
+  <div class="wrap center">
+    <span class="eyebrow">For companies</span>
+    <h2>Add SafeSend to your app</h2>
+    <p class="lead">Your users get the protection you just tried in the demo, inside your own app. We help your team set it up, and you stay in control of how strict it is.</p>
+  </div>
+  <div class="wrap int">
+    <div class="card">
+      <span class="num">1</span>
+      <h3>Try it now</h3>
+      <p>Type your own messages in the <a href="#demo" style="color:var(--brand)">live demo</a>, in any language. Then tell us about your app and we'll set SafeSend up for it.</p>
+    </div>
+    <div class="card">
+      <span class="num">2</span>
+      <h3>Your team adds it in a day</h3>
+      <p>It fits into your existing message box and your server. No change to how your app looks, and nothing new for your users to install.</p>
+    </div>
+    <div class="card">
+      <span class="num">3</span>
+      <h3>See what changes</h3>
+      <p>Your dashboard shows how many hurtful messages were stopped and what kinds of abuse your community faces.</p>
+    </div>
+  </div>
+
+  <div class="wrap subhead">
+    <h3>What happens to a hurtful message</h3>
+    <p>It isn't sent. Nobody is hurt by it, and the sender learns why.</p>
+  </div>
+  <div class="wrap modes3">
+    <div class="card"><h3><span class="dotc" style="background:var(--bad)"></span>Blocked</h3><p>Send turns off. The message never reaches the other person, and SafeSend checks it again on your server, so it can't be sneaked past.</p></div>
+    <div class="card"><h3><span class="dotc" style="background:#f59e0b"></span>Explained</h3><p>The sender sees what was wrong and why, in their own language, so they can rewrite it.</p></div>
+    <div class="card"><h3><span class="dotc" style="background:var(--good, #16a34a)"></span>Reviewable</h3><p>Think it's a mistake? The sender asks for a review, and if your moderator agrees, the message is delivered.</p></div>
+  </div>
+  <p class="wrap center" style="color:var(--muted);margin-top:20px">You choose how strict the AI is, and which words to always allow, like real names. Change it any time in your dashboard, with no app update.</p>
+
+  <div class="wrap subhead">
+    <h3>What you get</h3>
+  </div>
+  <div class="wrap get">
+    <div class="card"><h3>Your own dashboard</h3><p>Review appeals and reports. Set how strict the AI is and which words to always allow, like real names.</p></div>
+    <div class="card"><h3>Works with your tools</h3><p>Get alerts when a message is blocked, an appeal comes in or someone reports a message, in the moderation tools you already use.</p></div>
+    <div class="card"><h3>Repeat-abuse alerts</h3><p>Know when one user keeps sending hurtful messages, or keeps targeting the same person, so you can warn, mute or ban them.</p></div>
+    <div class="card"><h3>Privacy by design</h3><p>Messages that are checked are never saved. Choose to keep no message text at all, set how long review items are kept, and delete a user's data on request.</p></div>
+    <div class="card"><h3>Numbers you can show</h3><p>Messages checked, how many were blocked and in which categories, how often blocks were wrong, and how fast checks are.</p></div>
+    <div class="card"><h3>Speaks your users' language</h3><p>SafeSend explains every block in the sender's own language, and its notes come in English, Hindi, Spanish, French, Portuguese and Arabic. Arabic and Urdu read right to left.</p></div>
+  </div>
+  <div class="wrap cta-row">
+    <a class="btn btn-primary" href="#demo">Try it live</a>
+    <a class="btn btn-ghost" href="privacy.html">How we handle data</a>
+  </div>
+</section>
+
 <section id="vision">
   <div class="wrap center">
     <span class="eyebrow">Our vision</span>
     <h2>Safer messages, everywhere people type</h2>
-    <p class="lead">Today SafeSend lives inside chat apps that add it. Our goal is to bring it to the apps and keyboards people already use, so hurtful messages are stopped wherever they're written.</p>
+    <p class="lead">SafeSend is ready for chat apps to add today. Our goal is to bring it to the apps and keyboards people already use, so hurtful messages are stopped wherever they're written.</p>
   </div>
   <div class="wrap road">
     <div class="stage live">
       <div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
       <div class="when">Now</div>
       <div class="card">
-        <span class="status">Live</span>
-        <h3>In your chat app</h3>
+        <span class="status">Available now</span>
+        <h3>Add it to your chat app</h3>
         <ul>
-          <li>Blocks abuse and hate as people type</li>
+          <li>Fits into web and mobile apps</li>
           <li>AI check in any language</li>
-          <li>Server check before every delivery</li>
-          <li>Report, appeal and a moderator dashboard</li>
+          <li>Dashboard, alerts and usage stats</li>
         </ul>
       </div>
     </div>
@@ -471,37 +540,40 @@
   <div class="wrap limits">
     <div class="card"><h3>Not every language equally</h3><p>AI is strong in widely used languages and weaker in rare ones and brand-new slang. Test with the languages your users write.</p></div>
     <div class="card"><h3>Mistakes happen, so people can fix them</h3><p>Blocked by mistake? Ask for a review and a moderator can send it. Something slipped through? Report it and a moderator can take it down.</p></div>
-    <div class="card"><h3>Keyboards can't do this alone, yet</h3><p>A phone keyboard can't turn off another app's Send button, so today SafeSend is built into the chat app itself. Our keyboard will remove hurtful text before it's sent.</p></div>
+    <div class="card"><h3>It has to be built into the app</h3><p>A phone keyboard can't control another app's Send button. That's why SafeSend is built into your app, where it can, and why your server makes the final check.</p></div>
+    <div class="card"><h3>Quoting can look like abuse</h3><p>Someone repeating a slur they received, or a teacher explaining a hate symbol, can be blocked by the word list. Appeals and the always-allow list are there for that.</p></div>
+    <div class="card"><h3>Not a child-safety system, yet</h3><p>SafeSend doesn't detect grooming, and it only reads text, not images, voice notes or stickers. Apps for children need specialist tools for those.</p></div>
   </div>
   <div class="wrap todo-head">
     <h3>Still to come</h3>
     <p>What we're working on next.</p>
   </div>
   <div class="wrap todo">
+    <div class="card done">
+      <h3>Just added</h3>
+      <ul>
+        <li>Blocks threats that share someone's phone number or address</li>
+        <li>Alerts when one person keeps targeting someone</li>
+        <li>Messages in 6 languages, and right-to-left text</li>
+        <li>AI reads emoji used as insults</li>
+        <li>Privacy controls and a data policy</li>
+      </ul>
+    </div>
     <div class="card">
       <h3>Culture and language</h3>
       <ul>
         <li>Different word lists for different countries, because a word can be friendly in one country and rude in another</li>
         <li>Each community decides how to handle reclaimed words</li>
-        <li>Check emojis, because emojis can be used to insult people too</li>
-        <li>Native speakers check the word lists for every language</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>Respect and fairness</h3>
-      <ul>
-        <li>SafeSend's messages in the user's own language, not just English</li>
-        <li>Arabic, Urdu and Hebrew shown correctly, from right to left</li>
+        <li>Native speakers check the word lists and translations for every language</li>
+        <li>More languages for SafeSend's own messages</li>
       </ul>
     </div>
     <div class="card">
       <h3>Safety</h3>
       <ul>
-        <li>Notice when one person keeps sending hurtful messages to the same person</li>
-        <li>Protect children from sexual messages and from adults trying to groom them</li>
-        <li>Stop people sharing someone's phone number or address to threaten them</li>
         <li>Check images, voice notes, GIFs and stickers, not just text</li>
-        <li>Moderators can warn, mute or ban people who keep breaking the rules</li>
+        <li>Work with child-safety experts on protecting children from grooming</li>
+        <li>Android and iOS SDKs</li>
       </ul>
     </div>
     <div class="card">
@@ -509,14 +581,14 @@
       <ul>
         <li>Test with many more real messages in every language</li>
         <li>Learn from appeals, so the same mistake doesn't happen twice</li>
-        <li>A privacy policy, following children's privacy laws</li>
+        <li>Follow children's privacy laws for apps used by children</li>
       </ul>
     </div>
   </div>
   <div class="wrap">
     <div class="banner">
       <h2>Make every chat a safer place</h2>
-      <p>Try the demo above. Building a chat app, school platform or keyboard? SafeSend is made to plug in.</p>
+      <p>Building a chat app, community, game or school platform? Try SafeSend now and see what your users would see.</p>
       <a class="btn" href="#demo">Try it live</a>
     </div>
   </div>
@@ -525,7 +597,7 @@
 <footer>
   <div class="wrap">
     <span>© <span id="year"></span> SafeSend</span>
-    <span style="display:flex;gap:12px;align-items:center"><a href="review.html" style="color:var(--muted)">Moderator review</a>
+    <span style="display:flex;gap:12px;align-items:center"><a href="privacy.html" style="color:var(--muted)">Privacy</a><a href="review.html" style="color:var(--muted)">Moderator review</a>
     <button class="theme" id="theme" type="button">Toggle theme</button></span>
   </div>
 </footer>
@@ -545,11 +617,11 @@
   const served = Boolean(health?.body?.ok);
   const ai = health?.body?.ai === true;
   mode.textContent = ai ? 'AI check on' : 'Word-list mode';
-  mode.title = ai ? 'Checked by the word list and Claude' : 'Checked on this device by the word list. Run the server with an API key for AI checks.';
+  mode.title = ai ? 'Checked by the word list and Claude' : 'Checked on this device by the word list. The full version also uses AI to understand context.';
 
   // Blocked means blocked: there is no "send anyway". Moderators set the sensitivity on the server.
   // Each block says what was flagged and why, so it teaches rather than just refuses.
-  const showWhy = (v) => { why.textContent = v?.blocked ? explainVerdict(v) : ''; };
+  const showWhy = (v) => { why.textContent = v?.flagged ? explainVerdict(v, guard.locale) : ''; };
   if (served) document.querySelectorAll('.try-list .srv').forEach((li) => { li.hidden = false; });
 
   // Someone writing about hurting themselves is never blocked; they see support instead, which stays
@@ -576,7 +648,7 @@
     onVerdict: (v) => { showWhy(v); showSupport(v); },
   });
   guard.attach({ input: msg, sendButton: send, hint });
-  new MutationObserver(() => { if (!hint.textContent || hint.textContent === 'Checking…') why.textContent = ''; }).observe(hint, { childList: true });
+  new MutationObserver(() => { if (!hint.textContent || hint.dataset.safesend === 'pending') why.textContent = ''; }).observe(hint, { childList: true });
   const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const toast = (text) => {
     toastEl.textContent = text; toastEl.classList.add('show');
@@ -587,10 +659,10 @@
   // Appeal: offered only once someone means to send a blocked message (Enter, a pause in typing, or a server
   // refusal), not mid-word while a partial word looks offensive. Needs the server, so not on GitHub Pages.
   let appealed = null, appealTimer = null;
-  const isBlockedHint = () => hint.textContent && hint.textContent !== 'Checking…' && !hint.textContent.startsWith('Message not sent');
+  const isBlockedHint = () => hint.dataset.safesend === 'blocked' && hint.textContent && !hint.textContent.startsWith('Message not sent');
   const offerAppeal = () => { appeal.hidden = !(served && isBlockedHint() && appealed !== msg.value); };
   new MutationObserver(() => {
-    hint.classList.toggle('pending', hint.textContent === 'Checking…');
+    hint.classList.toggle('pending', hint.dataset.safesend === 'pending');
     if (!isBlockedHint()) appeal.hidden = true;
   }).observe(hint, { childList: true });
   msg.addEventListener('input', () => {
@@ -612,11 +684,12 @@
   // Delivered messages, with a Report button on each.
   const reportedIds = new Set();
   const REASONS = { hate: 'Hate speech', harassment: 'Harassment', threat: 'Threat', sexual: 'Sexual', spam: 'Spam', other: 'Other' };
-  const bubble = (text, who = 'me', id = null) => {
+  const bubble = (text, who = 'me', id = null, tag = '') => {
     const row = document.createElement('div');
     row.className = `row row-${who}`;
     const b = document.createElement('div');
-    b.className = `bubble ${who}`; b.textContent = text;
+    b.className = `bubble ${who}`; b.textContent = text; b.dir = 'auto';
+    if (tag) { const t = document.createElement('span'); t.className = 'tagline'; t.textContent = tag; b.append(t); }
     row.append(b);
     if (id != null && served) {
       row.dataset.id = id;
@@ -685,8 +758,9 @@
     const r = await post('api/messages', { text });
     if (r?.body?.sent) { keepSupport ||= r.body.support; if (keepSupport) supportBox.hidden = false; await refresh(); clear(); }
     else {
-      hint.textContent = r?.status === 422 ? blockedMessage(r.body) : "Message not sent: it couldn't be checked. Try again.";
-      if (r?.status === 422) why.textContent = explainVerdict({ labels: r.body.labels, term: r.body.term, explanation: r.body.reason });
+      hint.textContent = r?.status === 422 ? blockedMessage(r.body, guard.locale) : "Message not sent: it couldn't be checked. Try again.";
+      hint.dataset.safesend = 'blocked';
+      if (r?.status === 422) why.textContent = explainVerdict({ labels: r.body.labels, term: r.body.term, explanation: r.body.reason }, guard.locale);
       send.disabled = false; offerAppeal();
     }
   });
@@ -699,7 +773,7 @@
     const $ = (id) => document.getElementById(id);
     const [log, box, btn, exHint, exWhy, phone] = ['exLog', 'exMsg', 'exSend', 'exHint', 'exWhy', 'exPhone'].map($);
     const steps = [...$('exSteps').children];
-    const exGuard = new SafeSend({ onVerdict: (v) => { exWhy.textContent = v.blocked ? explainVerdict(v) : ''; } });
+    const exGuard = new SafeSend({ locale: 'en', onVerdict: (v) => { exWhy.textContent = v.blocked ? explainVerdict(v) : ''; } });
     exGuard.attach({ input: box, sendButton: btn, hint: exHint });
     new MutationObserver(() => { if (!exHint.textContent) exWhy.textContent = ''; }).observe(exHint, { childList: true });
 
@@ -711,7 +785,7 @@
     const setText = (t) => { box.value = t; box.dispatchEvent(new Event('input')); };
     const say = (text, who) => {
       const d = document.createElement('div');
-      d.className = `bubble ${who}`; d.textContent = text;
+      d.className = `bubble ${who}`; d.textContent = text; d.dir = 'auto';
       log.append(d); log.scrollTop = log.scrollHeight;
     };
     const step = (n) => steps.forEach((li, i) => li.classList.toggle('on', i === n));

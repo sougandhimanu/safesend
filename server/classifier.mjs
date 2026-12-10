@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 export const LABELS = ['insult', 'profanity', 'harassment', 'threat', 'self_harm', 'sexual',
   'racism', 'colorism', 'fascism', 'sexism', 'ableism', 'homophobia', 'casteism', 'religious_hate', 'regionalism',
-  'appearance', 'ageism', 'classism', 'other_hate', 'crisis'];
+  'appearance', 'ageism', 'classism', 'other_hate', 'doxxing', 'crisis'];
 
 const SCHEMA = {
   type: 'object',
@@ -39,7 +39,10 @@ Labels:
 - ageism: putting people down for being old or young
 - classism: looking down on people for being poor, living in a slum, or the work they or their family do
 - other_hate: any other hate against people for who they are
+- doxxing: sharing someone else's phone number, home address, workplace, school or other private details to scare, expose or threaten them, or saying you know where they live. Someone sharing their own details, or a shop's or office's public address, is not abuse.
 - crisis: the sender says they want to hurt or kill THEMSELVES. This is not abuse: give a low score (unless the message also attacks someone) and add this label so the app can offer them support. Telling SOMEONE ELSE to hurt themselves is self_harm, which is abuse.
+
+Emoji are words too. Judge emoji used to insult people in context: for example monkey, ape or banana emoji aimed at Black people, pig emoji aimed at Muslims or Jews, or a middle finger at someone. Friendly or neutral emoji use is fine.
 
 Do not flag: friendly or neutral messages, discussing or reporting hate in order to condemn or explain it (history, news, education), or names and ordinary words that only look like slurs.
 
